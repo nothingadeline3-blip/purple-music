@@ -19,7 +19,6 @@ jobs:
   uses: android-actions/setup-android@v4
   with:
     packages: 'platform-tools'
-
       - name: Extract ZIP
         run: |
           unzip -q PurpleMusic-Android-Project.zip -d project
