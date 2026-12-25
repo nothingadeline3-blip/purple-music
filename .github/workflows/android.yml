@@ -49,7 +49,7 @@ jobs:
               buildFeatures { compose = true }'''
 
           if needle not in s:
-              raise SystemExit("Could not find buildFeatures in app/build.gradle.kts")
+              raise SystemExit("Could not find buildFeatures")
 
           p.write_text(s.replace(needle, replacement, 1))
           PY
@@ -63,6 +63,39 @@ jobs:
         run: |
           cd project
           gradle :app:assembleDebug
+
+      - name: Verify APK
+        run: |
+          APK="project/app/build/outputs/apk/debug/app-debug.apk"
+
+          test -s "$APK"
+          echo "=== FILE SIZE ==="
+          ls -lh "$APK"
+
+          echo "=== ZIP INTEGRITY ==="
+          unzip -t "$APK"
+
+          echo "=== FIND ANDROID TOOLS ==="
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
+
+          test -n "$APKSIGNER"
+          test -n "$ZIPALIGN"
+          test -n "$AAPT"
+
+          echo "=== SIGNATURE CHECK ==="
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+          echo "=== ALIGNMENT CHECK ==="
+          "$ZIPALIGN" -c -v 4 "$APK"
+
+          echo "=== ANDROID MANIFEST ==="
+          "$AAPT" dump badging "$APK" > /tmp/badging.txt
+          head -n 10 /tmp/badging.txt
+
+          echo "=== SHA256 ==="
+          sha256sum "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
