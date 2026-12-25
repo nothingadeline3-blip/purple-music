@@ -19,9 +19,12 @@ jobs:
         with:
           packages: 'platform-tools'
 
+           
       - name: Extract ZIP
         run: |
           unzip -q PurpleMusic-Android-Project.zip -d project
+          echo "=== APP GRADLE FILE ==="
+          find project -path "*/app/build.gradle.kts" -print -exec cat {} \;
 
       - uses: gradle/actions/setup-gradle@v4
         with:
